@@ -1,10 +1,9 @@
-
 import { useRef, useState, useEffect, useMemo } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { EffectCoverflow, Autoplay } from "swiper/modules";
 import {
   ArrowLeft,
-  ArrowRight,  
+  ArrowRight,
   X,
   Play,
   ArrowUpRight,
@@ -32,6 +31,83 @@ const getPoster = (url, width = 500) =>
         .replace("/upload/", `/upload/so_0,f_jpg,q_auto,w_${width}/`)
         .replace(/\.(mov|mp4|webm)$/i, ".jpg")
     : undefined;
+
+/* =========================================================
+   RANDOM SHUFFLE
+========================================================= */
+
+const shuffleArray = (array) => {
+  const shuffled = [...array];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+};
+
+/* =========================================================
+   RANDOM CREATOR MIX
+   Avoid consecutive videos from the same creator
+========================================================= */
+
+const randomizeVideos = (videos) => {
+  if (videos.length <= 1) return [...videos];
+
+  const creatorGroups = {};
+
+  videos.forEach((video) => {
+    const creator = video.creator || video.client || video.title || "Unknown";
+
+    if (!creatorGroups[creator]) {
+      creatorGroups[creator] = [];
+    }
+
+    creatorGroups[creator].push(video);
+  });
+
+  Object.keys(creatorGroups).forEach((creator) => {
+    creatorGroups[creator] = shuffleArray(creatorGroups[creator]);
+  });
+
+  const result = [];
+  let previousCreator = null;
+
+  while (result.length < videos.length) {
+    const availableCreators = Object.keys(creatorGroups).filter(
+      (creator) =>
+        creatorGroups[creator].length > 0 &&
+        creator !== previousCreator
+    );
+
+    const creators =
+      availableCreators.length > 0
+        ? availableCreators
+        : Object.keys(creatorGroups).filter(
+            (creator) => creatorGroups[creator].length > 0
+          );
+
+    if (!creators.length) break;
+
+    const selectedCreator =
+      creators[Math.floor(Math.random() * creators.length)];
+
+    const creatorVideos = creatorGroups[selectedCreator];
+
+    const selectedVideoIndex = Math.floor(
+      Math.random() * creatorVideos.length
+    );
+
+    const [selectedVideo] = creatorVideos.splice(selectedVideoIndex, 1);
+
+    result.push(selectedVideo);
+    previousCreator = selectedCreator;
+  }
+
+  return result;
+};
 
 /* =========================================================
    MAIN SECTION
@@ -71,6 +147,15 @@ const VideoGallerySection = () => {
   }, []);
 
   /* =========================================================
+     RANDOMIZE PROJECT ORDER
+     Original layout remains unchanged
+  ========================================================= */
+
+  const randomProjects = useMemo(() => {
+    return randomizeVideos(uniqueProjects);
+  }, [uniqueProjects]);
+
+  /* =========================================================
      DYNAMIC CATEGORY LIST
   ========================================================= */
 
@@ -98,14 +183,14 @@ const VideoGallerySection = () => {
   ========================================================= */
 
   const filteredVideos = useMemo(() => {
-    if (activeCategory === "All") return uniqueProjects;
+    if (activeCategory === "All") return randomProjects;
 
-    return uniqueProjects.filter(
+    return randomProjects.filter(
       (project) =>
         project.category?.toLowerCase() ===
         activeCategory.toLowerCase()
     );
-  }, [activeCategory, uniqueProjects]);
+  }, [activeCategory, randomProjects]);
 
   /* =========================================================
      LOOP ONLY WHEN ENOUGH VIDEOS
@@ -404,9 +489,7 @@ const VideoGallerySection = () => {
                               {String(item.number || item.id).padStart(2, "0")}
                             </span>
 
-                            <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
-                              9:16
-                            </span>
+                         
                           </div>
 
                           {/* PLAY ICON */}
@@ -428,13 +511,10 @@ const VideoGallerySection = () => {
 
                           {/* CARD CONTENT */}
                           <div className="absolute bottom-4 left-4 right-4 text-white">
-                            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
+                            {/* <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
                               {item.category}
-                            </p>
+                            </p> */}
 
-                            <h3 className="mt-1 font-['Outfit'] text-lg font-black leading-tight text-white">
-                              {item.title}
-                            </h3>
 
                             {item.client && (
                               <p className="mt-1 line-clamp-1 text-xs text-white/70">
@@ -569,4 +649,5 @@ const VideoGallerySection = () => {
     </>
   );
 };
+
 export default VideoGallerySection;

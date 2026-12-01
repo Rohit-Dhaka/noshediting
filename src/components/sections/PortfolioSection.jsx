@@ -382,7 +382,7 @@ const PortfolioSection = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.15 }}
-              className="mx-auto mt-5 max-w-md text-sm leading-7 text-white/50 lg:mx-0"
+              className="mx-auto mt-5 max-w-md text-sm leading-7 text-white/80 lg:mx-0"
             >
              From{" "}
   <span className="text-blue-400">cinematic visuals</span> to high-impact{" "}
