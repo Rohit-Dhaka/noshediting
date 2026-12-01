@@ -4,8 +4,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { EffectCoverflow, Autoplay } from "swiper/modules";
 import {
   ArrowLeft,
-  ArrowRight,
-  Sparkles,
+  ArrowRight,  
   X,
   Play,
   ArrowUpRight,
@@ -48,7 +47,6 @@ const VideoGallerySection = () => {
 
   /* =========================================================
      REMOVE DUPLICATE PROJECTS
-     Source: portfolioData.js
   ========================================================= */
 
   const uniqueProjects = useMemo(() => {
@@ -74,15 +72,13 @@ const VideoGallerySection = () => {
 
   /* =========================================================
      DYNAMIC CATEGORY LIST
-     All + categories from portfolioData.js
   ========================================================= */
 
   const categories = useMemo(() => {
     const configuredCategories = Array.isArray(CATEGORIES)
       ? CATEGORIES.filter(
           (category) =>
-              typeof category === "string" &&
-              category !== "All"
+            typeof category === "string" && category !== "All"
         )
       : [];
 
@@ -98,7 +94,7 @@ const VideoGallerySection = () => {
   }, [uniqueProjects]);
 
   /* =========================================================
-     FILTER PROJECTS BY CATEGORY
+     FILTER PROJECTS
   ========================================================= */
 
   const filteredVideos = useMemo(() => {
@@ -113,7 +109,6 @@ const VideoGallerySection = () => {
 
   /* =========================================================
      LOOP ONLY WHEN ENOUGH VIDEOS
-     No manually duplicated video arrays
   ========================================================= */
 
   const canLoop = filteredVideos.length >= 6;
@@ -131,10 +126,45 @@ const VideoGallerySection = () => {
   };
 
   /* =========================================================
+     AUTO PLAY VIDEO ON OPEN / NEXT VIDEO
+  ========================================================= */
+
+  useEffect(() => {
+    if (!selectedVideo || !playerRef.current) return;
+
+    const video = playerRef.current;
+
+    video.muted = true;
+    video.currentTime = 0;
+
+    const startPlayback = async () => {
+      try {
+        await video.play();
+      } catch (error) {
+        console.warn("Video autoplay failed:", error);
+      }
+    };
+
+    if (video.readyState >= 2) {
+      startPlayback();
+    } else {
+      video.addEventListener("loadeddata", startPlayback, {
+        once: true,
+      });
+    }
+
+    return () => {
+      video.removeEventListener("loadeddata", startPlayback);
+    };
+  }, [selectedVideo]);
+
+  /* =========================================================
      ESCAPE KEY + BODY SCROLL LOCK
   ========================================================= */
 
   useEffect(() => {
+    const isOpen = Boolean(selectedVideo);
+
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         closePlayer();
@@ -143,7 +173,7 @@ const VideoGallerySection = () => {
 
     const previousOverflow = document.body.style.overflow;
 
-    if (selectedVideo) {
+    if (isOpen) {
       window.addEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "hidden";
     }
@@ -152,10 +182,10 @@ const VideoGallerySection = () => {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
     };
-  }, [selectedVideo]);
+  }, [Boolean(selectedVideo)]);
 
   /* =========================================================
-     STOP SLIDER AUTOPLAY WHILE MODAL IS OPEN
+     STOP SLIDER AUTOPLAY WHILE MODAL OPEN
   ========================================================= */
 
   useEffect(() => {
@@ -209,25 +239,24 @@ const VideoGallerySection = () => {
 
   if (!uniqueProjects.length) return null;
 
+  /* =========================================================
+     RENDER
+  ========================================================= */
+
   return (
     <>
       <section
         id="videos"
-        className="relative overflow-hidden bg-gradient-to-b from-white via-blue-50/50 to-white text-slate-950 transition-colors duration-500 py-14 lg:py-20"
+        className="relative overflow-hidden bg-gradient-to-b from-white via-blue-50/50 to-white py-14 text-slate-950 transition-colors duration-500 lg:py-20"
       >
         {/* BACKGROUND GLOW */}
-
         <div className="pointer-events-none absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-300/20 blur-3xl" />
 
         <div className="relative mx-auto w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
-
-          {/* ================= HEADER ================= */}
-
+          {/* HEADER */}
           <div className="mb-10 flex flex-col justify-between gap-7 md:flex-row md:items-end lg:mb-14">
-
             {/* TITLE */}
-
-            <div className="max-w-2xl">            
+            <div className="max-w-2xl">
               <motion.h2
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -253,8 +282,7 @@ const VideoGallerySection = () => {
               </motion.p>
             </div>
 
-            {/* ================= CATEGORY FILTERS ================= */}
-
+            {/* CATEGORY FILTERS */}
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -291,8 +319,7 @@ const VideoGallerySection = () => {
             </motion.div>
           </div>
 
-          {/* ================= VIDEO SLIDER ================= */}
-
+          {/* VIDEO SLIDER */}
           <div className="relative mx-auto w-full">
             {filteredVideos.length > 0 ? (
               <Swiper
@@ -346,7 +373,6 @@ const VideoGallerySection = () => {
                         }`}
                       >
                         {/* VIDEO THUMB */}
-
                         <div className="relative aspect-[9/16] w-full overflow-hidden">
                           <img
                             src={
@@ -360,7 +386,6 @@ const VideoGallerySection = () => {
                           />
 
                           {/* ACTIVE CARD VIDEO PREVIEW */}
-
                           {isActive && !selectedVideo && (
                             <LazyVideo
                               key={item.videoUrl}
@@ -370,14 +395,13 @@ const VideoGallerySection = () => {
                           )}
 
                           {/* OVERLAY */}
-
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/15 to-slate-950/30" />
 
                           {/* VIDEO NUMBER */}
-
                           <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between">
                             <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white">
-                              VIDEO {String(item.number || item.id).padStart(2, "0")}
+                              VIDEO{" "}
+                              {String(item.number || item.id).padStart(2, "0")}
                             </span>
 
                             <span className="rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
@@ -386,7 +410,6 @@ const VideoGallerySection = () => {
                           </div>
 
                           {/* PLAY ICON */}
-
                           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                             <div
                               className={`flex h-14 w-14 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition-all duration-300 ${
@@ -404,7 +427,6 @@ const VideoGallerySection = () => {
                           </div>
 
                           {/* CARD CONTENT */}
-
                           <div className="absolute bottom-4 left-4 right-4 text-white">
                             <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
                               {item.category}
@@ -435,8 +457,7 @@ const VideoGallerySection = () => {
             )}
           </div>
 
-          {/* ================= SLIDER CONTROLS ================= */}
-
+          {/* SLIDER CONTROLS */}
           {filteredVideos.length > 0 && (
             <div className="mt-5 flex items-center justify-center gap-4 sm:mt-8">
               <button
@@ -463,99 +484,82 @@ const VideoGallerySection = () => {
               </button>
             </div>
           )}
-
-          {/* ================= CATEGORY INFO ================= */}
-
-          {/* {filteredVideos.length > 0 && (
-            <div className="mt-6 flex items-center justify-center">
-              <motion.div
-                key={activeCategory}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-4 py-2 shadow-sm"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-
-                <span className="text-[10px] font-semibold tracking-wide text-slate-500 sm:text-xs">
-                  {activeCategory === "All"
-                    ? `Showing all ${filteredVideos.length} projects`
-                    : `${filteredVideos.length} projects in ${activeCategory}`}
-                </span>
-              </motion.div>
-            </div>
-          )} */}
         </div>
       </section>
 
-      {/* ================= VIDEO MODAL ================= */}
-
+      {/* ================= FULLSCREEN VIDEO MODAL ================= */}
       <AnimatePresence>
         {selectedVideo && (
           <motion.div
+            key="video-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closePlayer}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm sm:p-4"
+            className="fixed inset-0 z-[99999] flex h-dvh w-screen items-center justify-center overflow-hidden bg-black"
           >
+            {/* FULLSCREEN CONTAINER */}
             <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              transition={{ duration: 0.25 }}
+              initial={{ opacity: 0, scale: 0.99 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.99 }}
+              transition={{ duration: 0.2 }}
               onClick={(event) => event.stopPropagation()}
-              className="relative aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-3xl border border-white/15 bg-slate-950 shadow-2xl sm:max-w-[400px]"
+              className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black"
             >
-              {/* VIDEO PLAYER */}
-
+              {/* VIDEO */}
               <video
                 ref={playerRef}
                 key={selectedVideo.videoUrl}
-                src={optimizeVideo(selectedVideo.videoUrl, 720)}
+                src={optimizeVideo(selectedVideo.videoUrl, 1080)}
                 poster={
                   selectedVideo.thumbnail ||
-                  getPoster(selectedVideo.videoUrl, 720)
+                  getPoster(selectedVideo.videoUrl, 1080)
                 }
                 autoPlay
+                muted
                 controls
                 playsInline
-                preload="metadata"
-                className="h-full w-full object-contain"
+                preload="auto"
+                className="absolute inset-0 h-full w-full bg-black object-contain"
               />
 
-              {/* VIDEO HEADER */}
+              {/* TOP GRADIENT - FOR HEADER VISIBILITY */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-32 bg-gradient-to-b from-black/70 to-transparent" />
 
-              <div className="pointer-events-none absolute left-4 top-4 right-16 z-10">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-blue-300">
+              {/* VIDEO HEADER */}
+              <div className="pointer-events-none absolute left-4 top-4 right-20 z-20 sm:left-8 sm:top-8 sm:right-24">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300 sm:text-xs">
                   {selectedVideo.category}
                 </p>
 
-                <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white">
+                <h3 className="mt-1 line-clamp-2 text-sm font-bold text-white sm:text-lg">
                   {selectedVideo.title}
                 </h3>
               </div>
 
               {/* CLOSE BUTTON */}
-
               <button
                 type="button"
                 onClick={closePlayer}
                 aria-label="Close video"
-                className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition-all hover:bg-blue-600"
+                className="absolute right-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md transition hover:bg-blue-600 sm:right-6 sm:top-6 sm:h-12 sm:w-12"
               >
-                <X size={18} />
+                <X size={22} />
               </button>
 
-              {/* NEXT VIDEO */}
+              {/* BOTTOM GRADIENT */}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-black/70 to-transparent" />
 
+              {/* NEXT VIDEO */}
               {filteredVideos.length > 1 && (
                 <button
                   type="button"
                   onClick={handleNextVideo}
-                  className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/65 px-4 py-2.5 text-[10px] font-bold text-white backdrop-blur-md transition-all hover:bg-blue-600"
+                  className="absolute bottom-5 right-4 z-30 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/65 px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-blue-600 sm:bottom-8 sm:right-8"
                 >
                   Next Video
-                  <ArrowUpRight size={14} />
+                  <ArrowUpRight size={15} />
                 </button>
               )}
             </motion.div>
@@ -565,5 +569,4 @@ const VideoGallerySection = () => {
     </>
   );
 };
-
 export default VideoGallerySection;
